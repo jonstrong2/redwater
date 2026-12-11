@@ -4091,7 +4091,7 @@ function geyNew(){
   const pm=new THREE.Mesh(HG.pud,new THREE.ShaderMaterial({uniforms:{uR:{value:1},uT:{value:0},uA:{value:0},uLight:{value:1},uSeed:{value:Math.random()*20},uHW:{value:HW},uQ:{value:new THREE.Vector4()}},
     vertexShader:_PV,fragmentShader:_PF,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,fog:false}));
   pm.frustumCulled=false;pm.visible=false;pm.renderOrder=2;scene.add(pm);
-  return {on:false,shell:mk(0.2,1.0,0.34),core:mk(0.13,0.36,0.85),pud:pm,t:0,acc:0,snd:0,h:null};
+  return {on:false,shell:mk(0.34,1.7,0.42),core:mk(0.2,0.55,0.9),pud:pm,t:0,acc:0,snd:0,h:null};
 }
 function hydBodyNew(){const m=new THREE.Mesh(HG.full,propMat);m.frustumCulled=false;m.visible=false;scene.add(m);return {m,on:false,rest:true,age:0,h:null,ql:new THREE.Quaternion()};}
 /* jet height over time: a violent surge that overshoots, settles, then sputters out */
@@ -4155,10 +4155,10 @@ function geyTick(g,dt,fx,fz){
     /* the hiss, re-triggered while you can hear it */
     g.snd-=dt;if(g.snd<=0){g.snd=0.9;const v=vol(h.x,h.z);if(v>0.03)nburst(1.2,Math.min(1,H/8)*0.17*v,'highpass',2100,2700,0.7);}
     if(vis){
-      const k=Math.min(1,H/8.4);g.acc+=dt*125*k;
+      const k=Math.min(1,H/8.4);g.acc+=dt*210*k;
       while(g.acc>=1){g.acc--;                                    /* droplets thrown up the column that arc back down around it */
-        const vy=Math.sqrt(2*HGRAV*H*rand(0.5,1.05)),a=rand(TAU),sp=Math.random()<0.6?rand(0.1,1.1):rand(1.6,4.2),T=(vy+Math.sqrt(vy*vy+2*HGRAV*0.4))/HGRAV;
-        waterP.emit(h.x+Math.cos(a)*0.08,g.gy+0.45,h.z+Math.sin(a)*0.08,Math.cos(a)*sp,vy,Math.sin(a)*sp,T*0.96,rand(0.22,0.4),0.14,0.86,0.93,1,rand(0.55,0.8),HGRAV);}
+        const vy=Math.sqrt(2*HGRAV*H*rand(0.5,1.05)),a=rand(TAU),sp=Math.random()<0.5?rand(0.1,1.2):rand(1.6,5),T=(vy+Math.sqrt(vy*vy+2*HGRAV*0.4))/HGRAV;
+        waterP.emit(h.x+Math.cos(a)*0.08,g.gy+0.45,h.z+Math.sin(a)*0.08,Math.cos(a)*sp,vy,Math.sin(a)*sp,T*0.96,rand(0.3,0.5),0.16,0.86,0.93,1,rand(0.55,0.8),HGRAV);}
       if(Math.random()<dt*60*k){const a=rand(TAU),r=rand(0.3,R*0.95+0.2);                  /* splash mist where it lands */
         waterP.emit(h.x+Math.cos(a)*r,g.gy+0.1,h.z+Math.sin(a)*r,Math.cos(a)*rand(0.3,1.2),rand(0.8,2.2),Math.sin(a)*rand(0.3,1.2),rand(0.5,0.9),0.5,1.5,0.9,0.95,1,0.34,3);}
       if(Math.random()<dt*7*k)waterP.emit(h.x+rand(-0.6,0.6),g.gy+H*rand(0.75,1),h.z+rand(-0.6,0.6),rand(-1,1),rand(0.3,1.2),rand(-1,1),rand(1.2,2),1.2,3.8,0.88,0.94,1,0.2,0);   /* cloud at the top */
