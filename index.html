@@ -208,7 +208,7 @@ body.touch.landscape #prompt{bottom:calc(30px + env(safe-area-inset-bottom))}
 <div class="logo"><b>REDWATER</b><i></i><u>OPEN-WORLD CRIME SANDBOX</u></div>
 <div class="bot"><div class="bar"><div id="ldbar"></div></div><div id="ldtxt">Loading&hellip;</div><div id="ldtip"></div>
  <button class="inst" id="spInst"><span style="font-size:15px">&#11015;</span><span>INSTALL APP<small>Redwater works best installed</small></span></button></div>
-<div class="ver">v174</div>
+<div class="ver">v175</div>
 </div>
 <script>(function(){var c=document.getElementById('spCity'),x=0,h='',r=function(){r.s=(r.s*9301+49297)%233280;return r.s/233280;};r.s=7;
 while(x<800){var w=14+r()*34,ht=22+r()*r()*110;h+='<rect x="'+x.toFixed(1)+'" y="'+(160-ht).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+ht.toFixed(1)+'" fill="#08070c"/>';
@@ -238,7 +238,7 @@ c.innerHTML=h;})();</script>
     <div class="chips"><button class="chip" id="todBtn" style="display:none">Time: dusk</button><button class="chip" id="helpBtn">How to play</button><button class="chip" id="instChip" style="display:none">Install app</button></div>
   </div>
   <div class="help" id="helpbox"></div>
-  <div class="foot"><span id="tip"></span><span>v174</span></div>
+  <div class="foot"><span id="tip"></span><span>v175</span></div>
 </div>
 <div id="slots"><div class="sp"><h3 id="slotsT">LOAD GAME</h3><div id="slotList"></div><button class="pbtn" id="slotsX" style="width:100%;margin-top:10px">CANCEL</button></div></div>
 <div id="pause" class="ov"><h1>PAUSED</h1><button class="btn wide" id="resumeBtn" style="width:270px">RESUME</button>
@@ -247,7 +247,7 @@ c.innerHTML=h;})();</script>
   <button class="pbtn" id="pHelpBtn">HOW TO PLAY</button><div id="phelp"></div>
   <button class="pbtn" id="devBtn" style="color:#9ad0ff">DEV TOOLS</button><!-- DEV-BTN -->
   <button class="pbtn" id="quitBtn" style="color:#ef7a66">QUIT TO TITLE</button>
-  <div class="pnote" style="font-size:11px">Quitting keeps your last save; anything since then is lost.</div><div class="pnote" style="font-size:10px;opacity:.55;margin-top:6px">REDWATER v174</div></div>
+  <div class="pnote" style="font-size:11px">Quitting keeps your last save; anything since then is lost.</div><div class="pnote" style="font-size:10px;opacity:.55;margin-top:6px">REDWATER v175</div></div>
 <div class="sbox" id="sbox"><h3>SAFEHOUSE · JUBAL AVE</h3><p>Save your game? You sleep it off: the clock jumps 6 hours.</p>
   <div class="row"><button id="sYes" style="background:#1e9a43">&#10003; SAVE</button><button id="sNo" style="background:#b81c1c">&#10005; NOT NOW</button></div></div>
 <div id="savedTick">&#10003; Autosaved</div>
@@ -3975,6 +3975,206 @@ function addTreeLite(b,x,z,s){const g=pick([0x2f5f2c,0x3a6a30,0x2a5528,0x3f7234]
 /* ---- breakable street furniture (instanced) ---- */
 const _byq=new THREE.Quaternion(),_byax=new THREE.Vector3(0,1,0),_bq=new THREE.Quaternion(),_bm=new THREE.Matrix4(),_bp=new THREE.Vector3(),_bo=new THREE.Vector3(1,1,1),_bax=new THREE.Vector3();
 const BRKGRID=new Map(),BRKACT=[];
+/* ===== v175: traffic signals + hydrants you can run over ===== */
+let NIGHTK=0;   /* 0 day .. 1 night, copied from updateDayNight so the water shaders can dim themselves */
+/* --- Signals: yellow housings with a visor over every lens, and matching little pedestrian heads on the corner poles.
+   The lens faces are textures (one canvas per street axis) so only the lit lens glows; sigUpdate() repaints them when a phase changes.
+   Heads face the traffic that uses their lane (right-hand traffic): A hangs over the N-S road, B over the E-W road. --- */
+const SIG={ns:null,ew:null};
+const SIGY=C(0xe9b00c),SIGYD=C(0xb98608),SIGK=C(0x0c0c0d);
+function sigInit(){if(SIG.ns)return;noRng(()=>{for(const k of['ns','ew']){const c=mkCanvas(256,256),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+  SIG[k]={c,g:c.getContext('2d'),t,m:new THREE.MeshBasicMaterial({map:t}),key:''};}sigUpdate();});}
+function sigPaint(S,vs,ps){const g=S.g;g.fillStyle='#0b0b0c';g.fillRect(0,0,256,256);
+  const L=[['#ff3b30','#3b0f0c',2],['#ffc21a','#3a2c05',1],['#33ff78','#06341b',0]];   /* red on top, then amber, then green */
+  for(let i=0;i<3;i++){const [on,off,st]=L[i],cx=41,cy=43+i*85;
+    g.beginPath();g.arc(cx,cy,35,0,TAU);g.fillStyle='#050506';g.fill();
+    g.beginPath();g.arc(cx,cy,30,0,TAU);
+    if(vs===st){const gr=g.createRadialGradient(cx-7,cy-8,2,cx,cy,31);gr.addColorStop(0,'#ffffff');gr.addColorStop(0.3,on);gr.addColorStop(1,on);g.fillStyle=gr;}else g.fillStyle=off;
+    g.fill();}
+  g.fillStyle='#070708';g.fillRect(96,0,128,128);   /* pedestrian lens: x 96..224, y 0..128 */
+  const cx=160,cy=64;g.lineCap='round';g.lineJoin='round';
+  if(ps==='walk'){g.strokeStyle=g.fillStyle='#f4f8ff';g.lineWidth=9;g.beginPath();g.arc(cx+3,cy-38,10,0,TAU);g.fill();
+    g.beginPath();g.moveTo(cx+2,cy-25);g.lineTo(cx-2,cy+6);g.moveTo(cx,cy-20);g.lineTo(cx+19,cy-4);g.moveTo(cx,cy-20);g.lineTo(cx-17,cy-5);
+    g.moveTo(cx-2,cy+6);g.lineTo(cx+15,cy+32);g.moveTo(cx-2,cy+6);g.lineTo(cx-15,cy+36);g.stroke();}
+  else if(ps==='hand'){g.strokeStyle=g.fillStyle='#ff7a14';g.lineWidth=10;g.beginPath();
+    g.moveTo(cx-16,cy-6);g.lineTo(cx-16,cy-30);g.moveTo(cx-5,cy-8);g.lineTo(cx-5,cy-40);g.moveTo(cx+6,cy-8);g.lineTo(cx+6,cy-40);g.moveTo(cx+17,cy-6);g.lineTo(cx+17,cy-30);
+    g.moveTo(cx-20,cy+10);g.lineTo(cx-34,cy-8);g.stroke();g.fillRect(cx-21,cy-8,43,40);}
+  S.t.needsUpdate=true;}
+/* WALK for the first 6.5 s of the parallel green, then the hand flashes through the rest of green + amber, then stays solid */
+function sigUpdate(){
+  if(!SIG.ns)return;
+  const pedS=a=>{const u=(((gameTime%28)-(a?14:0))%28+28)%28;return u<6.5?'walk':(u<12?((gameTime*2|0)%2?'hand':'off'):'hand');};
+  for(const [k,a] of[['ns',1],['ew',0]]){const S=SIG[k],vs=lightState(a),ps=pedS(a);if(S.key!==vs+ps){S.key=vs+ps;sigPaint(S,vs,ps);}}
+}
+/* a quad with the normal you ask for (winding is flipped to match) */
+function sgQ(b,p,n,col){
+  const ax=p[1][0]-p[0][0],ay=p[1][1]-p[0][1],az=p[1][2]-p[0][2],bx=p[3][0]-p[0][0],by=p[3][1]-p[0][1],bz=p[3][2]-p[0][2];
+  const q=((ay*bz-az*by)*n[0]+(az*bx-ax*bz)*n[1]+(ax*by-ay*bx)*n[2])<0?[p[3],p[2],p[1],p[0]]:p;
+  b.quad(q[0],q[1],q[2],q[3],n[0],n[1],n[2],0,0,1,1,col,col);}
+/* one head at (cx,cy,cz) facing (fx,fz): yellow box + textured lens face (into F) + a sloped visor with side fins over each lens */
+function sigHead(P,F,cx,cy,cz,fx,fz,ped){
+  const W=ped?0.40:0.38,H=ped?0.46:1.14,D=ped?0.26:0.30,rx=fz,rz=-fx;
+  const L=(l,y,z)=>[cx+rx*l+fx*z,cy+y,cz+rz*l+fz*z];
+  boxC(P,cx,cy,cz,fx?D:W,H,fz?D:W,SIGY);
+  const fw=0.32,fh=ped?0.32:1.08,z0=D/2+0.004;
+  if(ped)F.quad(L(-fw/2,-fh/2,z0),L(fw/2,-fh/2,z0),L(fw/2,fh/2,z0),L(-fw/2,fh/2,z0),fx,0,fz,0.375,0.5,0.875,1,SIGK,SIGK);
+  else F.quad(L(-fw/2,-fh/2,z0),L(fw/2,-fh/2,z0),L(fw/2,fh/2,z0),L(-fw/2,fh/2,z0),fx,0,fz,0,0,82/256,1,SIGK,SIGK);
+  const vis=(yTop,hw,len,drop,finB,finF)=>{const zb=D/2-0.005,zf=D/2+len,t=0.018;
+    sgQ(P,[L(-hw,yTop+t,zb),L(hw,yTop+t,zb),L(hw,yTop+t-drop,zf),L(-hw,yTop+t-drop,zf)],[0,1,0],SIGY);       /* top, yellow */
+    sgQ(P,[L(-hw,yTop,zb),L(hw,yTop,zb),L(hw,yTop-drop,zf),L(-hw,yTop-drop,zf)],[0,-1,0],SIGK);               /* underside, black */
+    sgQ(P,[L(-hw,yTop-drop,zf),L(hw,yTop-drop,zf),L(hw,yTop+t-drop,zf),L(-hw,yTop+t-drop,zf)],[fx,0,fz],SIGYD);   /* leading edge */
+    for(const s of[-1,1]){const l=s*hw,poly=[L(l,yTop+t,zb),L(l,yTop+t-drop,zf),L(l,yTop-drop-finF,zf),L(l,yTop-finB,zb)];
+      sgQ(P,poly,[rx*s,0,rz*s],SIGY);sgQ(P,poly,[-rx*s,0,-rz*s],SIGK);}};
+  if(ped)vis(0.19,0.19,0.2,0.05,0.2,0.12);
+  else for(const ly of[0.36,0,-0.36])vis(ly+0.14,0.17,0.25,0.06,0.2,0.13);
+}
+function sigPole(P,Fns,Few,sx,sz){
+  const dk=C(0x40454a),dk2=C(0x2b2e32);
+  boxC(P,0,3.15,0,0.2,6.3,0.2,dk);boxC(P,0,0.3,0,0.34,0.6,0.34,dk2);boxC(P,0,0.64,0,0.26,0.08,0.26,dk2);boxC(P,0,6.34,0,0.26,0.1,0.26,dk2);
+  boxC(P,-sx*1.6,6.1,0,3.2,0.14,0.14,dk);boxC(P,0,6.1,-sz*1.6,0.14,0.14,3.2,dk);
+  boxC(P,-sx*3.0,6.04,0,0.12,0.12,0.12,dk2);boxC(P,0,6.04,-sz*3.0,0.12,0.12,0.12,dk2);
+  sigHead(P,Fns,-sx*3.0,5.47,0,0,sx,false);          /* over the N-S road, faces the traffic in that lane */
+  sigHead(P,Few,0,5.47,-sz*3.0,-sz,0,false);         /* over the E-W road */
+  sigHead(P,Fns,0,2.8,-sz*0.23,0,-sz,true);          /* pedestrians crossing along z look at this one */
+  sigHead(P,Few,-sx*0.23,2.25,0,-sx,0,true);         /* ...and along x at this one */
+  boxC(P,0,1.15,-sz*0.15,0.12,0.2,0.1,dk2);boxC(P,-sx*0.15,1.15,0,0.1,0.2,0.12,dk2);   /* push buttons */
+}
+
+/* --- Hydrants: stamped as two instanced sets (standing / sheared stump). Hit one at speed and it pops off, spins away,
+   and a geyser runs for ~20 s (translucent water column + droplets + mist + a spreading puddle). The hydrant is put back once you're gone. --- */
+const HYD=[],HYDGRID=new Map(),HYDACT=[],HYDI=[];let HG=null;
+const _hm=new THREE.Matrix4(),_hq=new THREE.Quaternion(),_hp=new THREE.Vector3(),_hs=new THREE.Vector3(),_hy=new THREE.Vector3(0,1,0);
+function pgHydrantStump(){const RED=0xc2261d,DK=0x8e1a14,G=THREE;return [
+  _pgAt(_pgPart(new G.CylinderGeometry(0.24,0.27,0.08,6,1,true),DK),0,0.04,0),_pgAt(_pgPart(new G.CircleGeometry(0.24,6),DK),0,0.08,0,-Math.PI/2,0,0),
+  _pgAt(_pgPart(new G.CylinderGeometry(0.15,0.18,0.14,6,1,true),(x,y)=>_pgC(DK,RED,(y+0.07)/0.14)),0,0.15,0),
+  _pgAt(_pgPart(new G.CircleGeometry(0.15,6),0x1c1d1f),0,0.22,0,-Math.PI/2,0,0)];}
+function hydSet(h,full){
+  _hq.setFromAxisAngle(_hy,h.yaw);_hp.set(h.x,SW-0.04,h.z);
+  _hm.compose(_hp,_hq,full?_hs.set(1,1,1):_hs.set(0,0,0));h.mF.setMatrixAt(h.i,_hm);
+  _hm.compose(_hp,_hq,full?_hs.set(0,0,0):_hs.set(1,1,1));h.mS.setMatrixAt(h.i,_hm);
+  h.mF.instanceMatrix.needsUpdate=h.mS.instanceMatrix.needsUpdate=true;
+}
+function buildHydrants(list){
+  if(!list.length)return;const s0=_pgS;
+  noRng(()=>{
+    const fb=new Batch(),sb=new Batch();pgStamp(fb,pgGet('hyd',()=>_pgTris(pgHydrantParts())),0,0,0,0,1,1);pgStamp(sb,pgGet('hydst',()=>_pgTris(pgHydrantStump())),0,0,0,0,1,1);
+    HG={full:fb.geo(),stump:sb.geo()};
+    const cellOf=(x,z)=>Math.floor((x+4000)/CHUNK_I)*1000+Math.floor((z+6000)/CHUNK_I),cells=new Map();
+    for(const it of list){const k=cellOf(it[0],it[1]);(cells.get(k)||cells.set(k,[]).get(k)).push(it);}
+    for(const grp of cells.values()){
+      const mF=new THREE.InstancedMesh(HG.full,propMat,grp.length),mS=new THREE.InstancedMesh(HG.stump,propMat,grp.length);scene.add(mF,mS);
+      grp.forEach(([x,z,yaw,cx,cz,sx,sz],i)=>{const h={x,z,yaw,cx,cz,sx,sz,mF,mS,i,st:0,t:0,body:null,gey:null};HYD.push(h);hydSet(h,true);const k=bkey(x,z);(HYDGRID.get(k)||HYDGRID.set(k,[]).get(k)).push(h);});
+      for(const m of[mF,mS]){m.computeBoundingSphere();m.boundingSphere.radius+=1;addChunk(m,300);}
+    }
+  });
+  _pgS=s0;
+}
+/* ---- water: shared pool of droplets / mist (normal blending, gravity) ---- */
+const HGRAV=20;
+const _GV='uniform float uH,uR0,uR1;uniform vec2 uB;varying float vY,vA,vH,vF;void main(){float y=position.y;float r=mix(uR0,uR1,pow(y,0.8));vec3 p=vec3(position.x*r,y*uH,position.z*r);p.xz+=uB*y*y*uH*0.1;vY=y;vA=atan(position.x,position.z);vH=y*uH;vec4 mv=modelViewMatrix*vec4(p,1.0);vec3 vn=normalize(normalMatrix*vec3(position.x,0.0,position.z));vF=abs(dot(vn,normalize(-mv.xyz)));gl_Position=projectionMatrix*mv;}';
+const _GF='precision highp float;uniform float uT,uAlpha,uLight,uSeed;varying float vY,vA,vH,vF;void main(){float a=vA;float h=vH+uSeed;'+
+  'float s=(sin(a*7.0+h*1.1-uT*6.0)+sin(a*11.0-h*0.8-uT*8.0+1.7)+sin(a*17.0+h*2.3-uT*11.0))/3.0;float band=0.6+0.4*sin(h*2.4-uT*15.0);float top=1.0-smoothstep(0.62,1.0,vY);'+
+  'float al=uAlpha*(0.32+0.5*(s*0.5+0.5))*(0.6+0.4*band)*top*mix(0.3,1.0,vF);vec3 c=mix(vec3(0.56,0.74,0.94),vec3(0.98,1.0,1.0),clamp(s*0.5+0.55,0.0,1.0))*uLight;gl_FragColor=vec4(c,al);}';
+const _PV='uniform float uR;varying vec2 vL;varying vec2 vW;void main(){vL=position.xz;vec4 w=modelMatrix*vec4(position.x*uR,0.0,position.z*uR,1.0);vW=w.xz;gl_Position=projectionMatrix*viewMatrix*w;}';
+const _PF='precision highp float;uniform float uT,uA,uLight,uSeed,uHW;uniform vec4 uQ;varying vec2 vL;varying vec2 vW;void main(){float r=length(vL);float an=atan(vL.y,vL.x);'+
+  'float edge=0.86+0.07*sin(an*5.0+uSeed)+0.05*sin(an*9.0-uSeed*2.0)+0.03*sin(an*14.0+uSeed*3.0);float m=1.0-smoothstep(edge-0.10,edge,r);'+
+  'float dx=(vW.x-uQ.x)*uQ.z-uHW,dz=(vW.y-uQ.y)*uQ.w-uHW;float cl=smoothstep(0.0,0.12,min(dx,dz));'+   /* stay on the sidewalk: nothing past the curb */
+  'float rip=0.5+0.5*sin(r*46.0-uT*7.0);float sheen=smoothstep(0.82,1.0,rip)*(1.0-r)*0.55;vec3 c=mix(vec3(0.035,0.06,0.09),vec3(0.72,0.86,1.0)*uLight,sheen);'+
+  'gl_FragColor=vec4(c,m*cl*uA*(0.5+0.3*(1.0-r)));}';
+const GEYP=[],HBODY=[];
+function hydAssets(){if(HG.col)return;
+  HG.col=new THREE.CylinderGeometry(1,1,1,18,10,true);HG.col.translate(0,0.5,0);
+  HG.pud=new THREE.CircleGeometry(1,36);HG.pud.rotateX(-Math.PI/2);}
+function geyNew(){
+  const mk=(r0,r1,a)=>{const m=new THREE.Mesh(HG.col,new THREE.ShaderMaterial({uniforms:{uH:{value:1},uR0:{value:r0},uR1:{value:r1},uB:{value:new THREE.Vector2()},uT:{value:0},uAlpha:{value:a},uLight:{value:1},uSeed:{value:Math.random()*50}},
+    vertexShader:_GV,fragmentShader:_GF,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false}));m.frustumCulled=false;m.visible=false;m.renderOrder=3;scene.add(m);return m;};
+  const pm=new THREE.Mesh(HG.pud,new THREE.ShaderMaterial({uniforms:{uR:{value:1},uT:{value:0},uA:{value:0},uLight:{value:1},uSeed:{value:Math.random()*20},uHW:{value:HW},uQ:{value:new THREE.Vector4()}},
+    vertexShader:_PV,fragmentShader:_PF,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,fog:false}));
+  pm.frustumCulled=false;pm.visible=false;pm.renderOrder=2;scene.add(pm);
+  return {on:false,shell:mk(0.2,1.0,0.34),core:mk(0.13,0.36,0.85),pud:pm,t:0,acc:0,snd:0,h:null};
+}
+function hydBodyNew(){const m=new THREE.Mesh(HG.full,propMat);m.frustumCulled=false;m.visible=false;scene.add(m);return {m,on:false,rest:true,age:0,h:null,ql:new THREE.Quaternion()};}
+/* jet height over time: a violent surge that overshoots, settles, then sputters out */
+function geyH(t){
+  if(t<0)return 0;let H=8.4*(1-Math.exp(-t*7))+2.9*Math.exp(-Math.pow((t-0.55)/0.8,2));
+  if(t>13){const u=Math.min(1,(t-13)/9);H*=Math.max(0,1-Math.pow(u,1.4));if(u>0.5)H*=0.75+0.25*Math.sin(t*41)*Math.sin(t*17+1);}
+  return H*(1+0.045*Math.sin(t*9.3)+0.03*Math.sin(t*23.1));
+}
+function breakHyd(h,dx,dz,sp){
+  if(h.st)return;h.st=1;h.t=0;hydSet(h,false);HYDACT.push(h);hydAssets();
+  const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;sp=Math.max(sp||0,4);
+  const gy=groundY(h.x,h.z);
+  /* the body pops off and tumbles away */
+  let b=HBODY.find(q=>!q.on);if(!b){if(HBODY.length<8){b=hydBodyNew();HBODY.push(b);}else{b=HBODY.reduce((a,q)=>q.age>a.age?q:a);if(b.h)b.h.body=null;}}
+  b.on=true;b.rest=false;b.settle=false;b.age=0;b.h=h;h.body=b;b.m.visible=true;b.m.position.set(h.x,gy+0.45,h.z);b.m.quaternion.setFromAxisAngle(_hy,h.yaw);
+  b.vx=dx*sp*0.55+rand(-1.5,1.5);b.vz=dz*sp*0.55+rand(-1.5,1.5);b.vy=clamp(5.5+sp*0.2,6,12);b.wx=rand(-12,12);b.wy=rand(-4,4);b.wz=rand(-12,12);
+  b.ql.setFromAxisAngle(_hy,rand(TAU)).multiply(_hq.setFromAxisAngle(_hs.set(1,0,0),Math.PI/2));
+  /* the geyser */
+  let g=GEYP.find(q=>!q.on);if(!g){if(GEYP.length<6){g=geyNew();GEYP.push(g);}else{g=GEYP.reduce((a,q)=>q.t>a.t?q:a);if(g.h)g.h.gey=null;}}
+  g.on=true;g.t=0;g.acc=0;g.snd=0;g.h=h;h.gey=g;g.gy=gy;g.dir=Math.random()*TAU;
+  g.pud.material.uniforms.uQ.value.set(h.cx,h.cz,h.sx,h.sz);g.pud.position.set(h.x,gy+0.02,h.z);g.shell.position.set(h.x,gy+0.08,h.z);g.core.position.set(h.x,gy+0.08,h.z);
+  /* the pop: a ring of droplets, sparks, dust, a clang and a gush */
+  for(let i=0;i<70;i++){const a=rand(TAU),s=rand(1.5,7),vy=rand(5,15),T=(vy+Math.sqrt(vy*vy+2*HGRAV*0.4))/HGRAV;
+    waterP.emit(h.x,gy+0.45,h.z,Math.cos(a)*s,vy,Math.sin(a)*s,T*0.96,rand(0.22,0.4),0.14,0.86,0.93,1,rand(0.6,0.85),HGRAV);}
+  for(let i=0;i<10;i++){const a=rand(TAU);waterP.emit(h.x,gy+0.3,h.z,Math.cos(a)*rand(2,4),rand(0.5,1.6),Math.sin(a)*rand(2,4),rand(0.7,1.1),0.7,2.2,0.9,0.95,1,0.4,0);}
+  emitSparks(h.x,gy+0.4,h.z,12,6);emitDust(h.x,gy+0.2,h.z,5,1.1);scare(h.x,h.z,9);
+  const v=Math.max(0.12,vol(h.x,h.z));
+  tone(300,80,0.22,'square',0.22*v);tone(1500,520,0.12,'triangle',0.22*v,0.01);tone(190,70,0.3,'sine',0.3*v,0.05);nburst(0.1,0.5*v,'bandpass',1900,500,1);
+  nburst(2.4,0.5*v,'highpass',1400,4200,0.7);nburst(0.7,0.4*v,'lowpass',700,160,0.6);
+}
+function hydHit(L,v,sp,fx,fz,rx,rz){
+  const D=v.def,hl=D.len/2+0.3,hw=D.wid/2+0.3;
+  for(const h of L){if(h.st)continue;const dx=h.x-v.x,dz=h.z-v.z;
+    if(Math.abs(dx*fx+dz*fz)<hl&&Math.abs(dx*rx+dz*rz)<hw&&sameLevel(v.y,SW)){
+      const sg=v.speed>=0?1:-1;breakHyd(h,fx*sg+dx*0.2,fz*sg+dz*0.2,sp);
+      if(v===player.veh){damageVeh(v,Math.min(6,1.5+sp*0.12),null);v.speed*=0.93;v.vx*=0.95;v.vz*=0.95;shake(0.1);}   /* a dent, not a wreck */
+    }}
+}
+function hydBodyTick(b,dt){
+  if(!b.on||b.rest)return;b.age+=dt;const m=b.m,p=m.position;
+  if(!b.settle){b.vy-=26*dt;p.x+=b.vx*dt;p.y+=b.vy*dt;p.z+=b.vz*dt;
+    const w=Math.hypot(b.wx,b.wy,b.wz);if(w>0.01){m.quaternion.premultiply(_hq.setFromAxisAngle(_hs.set(b.wx/w,b.wy/w,b.wz/w),w*dt));}}
+  const gy=groundY(p.x,p.z)+0.28;
+  if(p.y<gy&&b.vy<0){p.y=gy;const imp=-b.vy;
+    if(imp>2.4){const v=Math.max(0.1,vol(p.x,p.z));tone(240,90,0.14,'square',0.16*v);nburst(0.07,0.3*v,'bandpass',1600,500,1);emitSparks(p.x,gy,p.z,5,4);emitDust(p.x,gy,p.z,3,0.9);
+      waterP.emit(p.x,gy,p.z,rand(-1,1),rand(1,2),rand(-1,1),0.6,0.5,1.4,0.9,0.95,1,0.35,0);}
+    b.vy=imp*0.36;b.vx*=0.72;b.vz*=0.72;b.wx*=0.5;b.wy*=0.5;b.wz*=0.5;if(imp<2.4){b.settle=true;b.vy=0;}}
+  if(b.settle){const k=Math.min(1,dt*9);m.quaternion.slerp(b.ql,k);p.x+=b.vx*dt;p.z+=b.vz*dt;const f=Math.exp(-5*dt);b.vx*=f;b.vz*=f;p.y=gy;
+    if(m.quaternion.angleTo(b.ql)<0.02&&Math.abs(b.vx)+Math.abs(b.vz)<0.05)b.rest=true;}
+}
+function geyTick(g,dt,fx,fz){
+  g.t+=dt;const t=g.t,h=g.h,H=geyH(t),L=1-0.6*NIGHTK;
+  const vis=inView(h.x,h.z,Math.max(6,H*0.8))&&d2(h.x,h.z,fx,fz)<190*190;
+  /* puddle: spreads fast, holds, then slowly dries up */
+  const R=2.8*(1-Math.exp(-t/2.4))*(t>22?Math.max(0,1-(t-22)/26):1),A=t>22?Math.max(0,1-(t-22)/26):1;
+  const pm=g.pud;pm.visible=vis&&R>0.05;const pu=pm.material.uniforms;pu.uR.value=R;pu.uA.value=A;pu.uT.value=t;pu.uLight.value=L;
+  for(const m of[g.shell,g.core]){m.visible=vis&&H>0.15;const u=m.material.uniforms;u.uH.value=H;u.uT.value=t;u.uLight.value=L;u.uB.value.set(Math.sin(t*0.8+g.dir)*0.6,Math.cos(t*0.6+g.dir)*0.5);}
+  g.shell.material.uniforms.uAlpha.value=0.34*Math.min(1,H/3);g.core.material.uniforms.uAlpha.value=0.85*Math.min(1,H/2);
+  if(t>48){g.on=false;g.shell.visible=g.core.visible=pm.visible=false;if(h)h.gey=null;g.h=null;return;}
+  if(H>0.3){
+    /* the hiss, re-triggered while you can hear it */
+    g.snd-=dt;if(g.snd<=0){g.snd=0.9;const v=vol(h.x,h.z);if(v>0.03)nburst(1.2,Math.min(1,H/8)*0.17*v,'highpass',2100,2700,0.7);}
+    if(vis){
+      const k=Math.min(1,H/8.4);g.acc+=dt*125*k;
+      while(g.acc>=1){g.acc--;                                    /* droplets thrown up the column that arc back down around it */
+        const vy=Math.sqrt(2*HGRAV*H*rand(0.5,1.05)),a=rand(TAU),sp=Math.random()<0.6?rand(0.1,1.1):rand(1.6,4.2),T=(vy+Math.sqrt(vy*vy+2*HGRAV*0.4))/HGRAV;
+        waterP.emit(h.x+Math.cos(a)*0.08,g.gy+0.45,h.z+Math.sin(a)*0.08,Math.cos(a)*sp,vy,Math.sin(a)*sp,T*0.96,rand(0.22,0.4),0.14,0.86,0.93,1,rand(0.55,0.8),HGRAV);}
+      if(Math.random()<dt*60*k){const a=rand(TAU),r=rand(0.3,R*0.95+0.2);                  /* splash mist where it lands */
+        waterP.emit(h.x+Math.cos(a)*r,g.gy+0.1,h.z+Math.sin(a)*r,Math.cos(a)*rand(0.3,1.2),rand(0.8,2.2),Math.sin(a)*rand(0.3,1.2),rand(0.5,0.9),0.5,1.5,0.9,0.95,1,0.34,3);}
+      if(Math.random()<dt*7*k)waterP.emit(h.x+rand(-0.6,0.6),g.gy+H*rand(0.75,1),h.z+rand(-0.6,0.6),rand(-1,1),rand(0.3,1.2),rand(-1,1),rand(1.2,2),1.2,3.8,0.88,0.94,1,0.2,0);   /* cloud at the top */
+      if(Math.random()<dt*16*k)waterP.emit(h.x+rand(-0.3,0.3),g.gy+0.3,h.z+rand(-0.3,0.3),rand(-0.5,0.5),rand(0.8,2),rand(-0.5,0.5),rand(0.6,1),0.6,1.8,0.92,0.96,1,0.3,0);   /* foam at the base */
+    }
+  }
+}
+function updateHydrants(dt){
+  if(!HYDACT.length&&!HBODY.length)return;
+  const [fx,fz]=focus();
+  for(const b of HBODY)hydBodyTick(b,dt);
+  for(const g of GEYP)if(g.on)geyTick(g,dt,fx,fz);
+  for(let i=HYDACT.length-1;i>=0;i--){const h=HYDACT[i];h.t+=dt;
+    if(h.t>75&&!h.gey&&!inView(h.x,h.z,6)&&d2(h.x,h.z,fx,fz)>50*50){   /* the water department fixes it once nobody's watching */
+      h.st=0;hydSet(h,true);if(h.body){h.body.on=false;h.body.m.visible=false;h.body.h=null;h.body=null;}HYDACT.splice(i,1);}}
+}
 const bkey=(x,z)=>Math.floor((x+2000)/24)*8192+Math.floor((z+4000)/24);
 function buildBreakables(TLI,LPI,lm1,lm2){
   const dk=C(0x2c2f33),bk=C(0x1a1a1a),lp=C(0x33363a),hd=C(0xfff2c0);
@@ -3988,14 +4188,12 @@ function buildBreakables(TLI,LPI,lm1,lm2){
   // v23: the 4 corner variants are 2 shapes turned 180 degrees, and the 4 lamp variants are 1 shape turned 90 degrees -> far fewer draw calls
   const tag=(L,yaw)=>L.map(([x,z])=>[x,z,yaw]);
   const TLG=[[...tag(TLI[3],0),...tag(TLI[0],Math.PI)],[...tag(TLI[1],0),...tag(TLI[2],Math.PI)]];
+  sigInit();   /* v175: yellow signal heads with visors + pedestrian heads; same 3 meshes per group as before (pole, E-W faces, N-S faces) */
   for(let gi=0;gi<2;gi++){
     const sx=1,sz=gi===0?1:-1,items=TLG[gi];if(!items.length)continue;
-    const pole=new Batch(),ew=new Batch(),ns=new Batch();
-    boxC(pole,0,2.8,0,0.2,5.6,0.2,dk);boxC(pole,-sx*1.6,5.4,0,3.2,0.14,0.14,dk);boxC(pole,-sx*3.0,5.1,0,0.3,0.55,0.3,bk);
-    boxC(pole,0,5.1,-sz*1.6,0.14,0.14,3.2,dk);boxC(pole,0,5.1,-sz*3.0,0.3,0.55,0.3,bk);
-    boxC(ew,-sx*3.0,5.1,sz*0.2,0.2,0.2,0.1,G(1));boxC(ew,sx*0.2,5.4,sz*0.2,0.1,0.2,0.2,G(1));
-    boxC(ns,sx*0.2,5.1,-sz*3.0,0.1,0.2,0.2,G(1));boxC(ns,sx*0.2,5.4,-sz*0.4,0.2,0.2,0.1,G(1));
-    reg(items,[[pole.geo(),propMat],[ew.geo(),lm2],[ns.geo(),lm1]],0.5);
+    const pole=new Batch(),fns=new Batch(),few=new Batch();
+    sigPole(pole,fns,few,sx,sz);
+    reg(items,[[pole.geo(),propMat],[few.geo(),SIG.ew.m],[fns.geo(),SIG.ns.m]],0.5);
   }
   {const items=[...tag(LPI[0],0),...tag(LPI[1],Math.PI),...tag(LPI[2],Math.PI/2),...tag(LPI[3],-Math.PI/2)];
    if(items.length){const pole=new Batch(),head=new Batch();boxC(pole,0,3,0,0.16,6,0.16,lp);
@@ -4015,13 +4213,14 @@ function knockBrk(b,dx,dz){
   if(b.st)return;const l=Math.hypot(dx,dz)||1;b.dx=dx/l;b.dz=dz/l;b.st=1;b.t=0;BRKACT.push(b);
   emitSparks(b.x,1.4,b.z,6,5);sfxThud(b.x,b.z);
 }
-function knockNear(x,z,r){for(const b of BRK)if(!b.st&&d2(b.x,b.z,x,z)<r*r)knockBrk(b,b.x-x,b.z-z);}
+function knockNear(x,z,r){for(const b of BRK)if(!b.st&&d2(b.x,b.z,x,z)<r*r)knockBrk(b,b.x-x,b.z-z);for(const h of HYD)if(!h.st&&d2(h.x,h.z,x,z)<r*r)breakHyd(h,h.x-x,h.z-z,10);}
 function updateBreakables(dt){
-  const [fx0,fz0]=focus();
+  const [fx0,fz0]=focus();updateHydrants(dt);
   for(const v of vehicles){
     if(v.def.fly||(v.wreck&&v!==player.veh))continue;const sp=Math.abs(v.speed);if(sp<2.5||d2(v.x,v.z,fx0,fz0)>260*260)continue;
     const D=v.def,hl=D.len/2+0.4,hw=D.wid/2+0.4,fx=Math.sin(v.h),fz=Math.cos(v.h),rx=Math.cos(v.h),rz=-Math.sin(v.h),R=hl+1;
     for(let cx=Math.floor((v.x-R+2000)/24);cx<=Math.floor((v.x+R+2000)/24);cx++)for(let cz=Math.floor((v.z-R+4000)/24);cz<=Math.floor((v.z+R+4000)/24);cz++){
+      const HL=HYDGRID.get(cx*8192+cz);if(HL)hydHit(HL,v,sp,fx,fz,rx,rz);   /* v175 */
       const L=BRKGRID.get(cx*8192+cz);if(!L)continue;
       for(const b of L){if(b.st)continue;const dx=b.x-v.x,dz=b.z-v.z;
         if(Math.abs(dx*fx+dz*fz)<hl&&Math.abs(dx*rx+dz*rz)<hw){
@@ -4743,14 +4942,14 @@ function genWorld(){
     else __blk(bi,bj,B,roofB,propB,swB,grB,wtB,asB);
   }
   /* props: traffic lights (instanced + breakable), hydrants */
-  const TLI=[[],[],[],[]],LPI=[[],[],[],[]];
+  const TLI=[[],[],[],[]],LPI=[[],[],[],[]];   /* v175: hydrants are collected here and built as breakable instances */
   for(let i=1;i<NR-1;i++)for(let j=1;j<NR-1;j++){
     const [cx,cz]=nodeXZ(i,j);
     for(const sx of[-1,1])for(const sz of[-1,1]){
       const px=cx+sx*(HW+1.4),pz=cz+sz*(HW+1.4);
       const [pbi,pbj]=blockAt(px,pz);if(isWaterB(pbi,pbj)||isHole(pbi,pbj))continue;
       TLI[(sx>0?1:0)+(sz>0?2:0)].push([px,pz]);
-      if(Math.random()<0.4){const hx=cx+sx*(HW+3),hz=cz+sz*(HW+0.9);pgStamp(propB,pgGet('hyd',()=>_pgTris(pgHydrantParts())),hx,SW-0.04,hz,Math.atan2(cx-hx,cz-hz),1,1);}   /* v170: a real hydrant, nozzle facing the corner */
+      if(Math.random()<0.4){const hx=cx+sx*(HW+3),hz=cz+sz*(HW+0.9);HYDI.push([hx,hz,Math.atan2(cx-hx,cz-hz),cx,cz,sx,sz]);}   /* v170: a real hydrant, nozzle facing the corner */
     }
   }
   for(let q=0;q<4;q++)TLI[q]=TLI[q].filter(([x,z])=>!(x>-76&&x<-6&&z>6&&z<78));   // v36: no signals inside The Prongs park
@@ -4796,7 +4995,7 @@ function genWorld(){
   addMesh(lampNS,lm1);addMesh(lampEW,lm2);
   worldBatches={lampNS:lm1,lampEW:lm2};
   for(let q=0;q<4;q++){TLI[q]=TLI[q].filter(([x,z])=>trkClear(x,z,RAIL_CLR));LPI[q]=LPI[q].filter(([x,z])=>trkClear(x,z,RAIL_CLR));}   // v66: keep the rails clear
-  buildBreakables(TLI,LPI,lm1,lm2);
+  buildBreakables(TLI,LPI,lm1,lm2);buildHydrants(HYDI);
   genBillboards();
   dropDriveCols();   /* v170: driveways are clear for the real parked cars */
 }
@@ -5237,6 +5436,8 @@ class PSys{
   }
 }
 const smokeP=new PSys(900,false),fireP=new PSys(700,true);
+const waterP=new PSys(1800,false);   /* v175: hydrant geysers - droplets, mist, splash */
+{const _su=smokeP.update.bind(smokeP);smokeP.update=function(dt){_su(dt);waterP.update(dt);};}   /* every existing particle-update call site now moves the water too */
 /* v95: fire is two layers so it reads on any backdrop: fireB = normal-blended flame body (always visible, even on snow/bright sky),
    fireP = smaller additive core on top (the glow at night + white-hot centres). Everything still calls fireP.emit(). */
 const fireB=new PSys(700,false);fireB.pts.renderOrder=0;fireP.pts.renderOrder=1;
@@ -5783,7 +5984,7 @@ function lightState(axis){
 }
 function updateLights(){
   const col=s=>s===0?0x35ff6a:(s===1?0xffd22a:0xff2a2a);
-  worldBatches.lampNS.color.setHex(col(lightState(1)));worldBatches.lampEW.color.setHex(col(lightState(0)));
+  worldBatches.lampNS.color.setHex(col(lightState(1)));worldBatches.lampEW.color.setHex(col(lightState(0)));sigUpdate();
 }
 
 /* ---- civilian AI (path follower on lane splines) ---- */
@@ -9565,7 +9766,7 @@ function updateDayNight(dt){
   if(pv&&night>0.1&&!player.dead){const fx=Math.sin(pv.h),fz=Math.cos(pv.h);headSpot.position.set(pv.x+fx*1.5,1.1,pv.z+fz*1.5);headSpot.target.position.set(pv.x+fx*30,0,pv.z+fz*30);headSpot.intensity=night*2.4;}
   else headSpot.intensity=0;
   applyWeather(dt,day,night);
-  neonTick(night,gameTime);if(player.veh||player.dead){player.chute=false;updateChute();}
+  NIGHTK=night;neonTick(night,gameTime);if(player.veh||player.dead){player.chute=false;updateChute();}
 }
 
 
