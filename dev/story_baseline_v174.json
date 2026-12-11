@@ -1,0 +1,494 @@
+{
+ "glue": [
+  {
+   "k": 0,
+   "after": "(none)",
+   "contacts": [],
+   "calls": [],
+   "ckm": ""
+  },
+  {
+   "k": 1,
+   "after": "intro",
+   "contacts": [],
+   "calls": [
+    "UNKNOWN NUMBER|"
+   ],
+   "ckm": ""
+  },
+  {
+   "k": 2,
+   "after": "car",
+   "contacts": [],
+   "calls": [
+    "UNKNOWN NUMBER|"
+   ],
+   "ckm": ""
+  },
+  {
+   "k": 3,
+   "after": "meet",
+   "contacts": [
+    "S@317,-548"
+   ],
+   "calls": [],
+   "ckm": ""
+  },
+  {
+   "k": 4,
+   "after": "drop",
+   "contacts": [
+    "S@317,-548"
+   ],
+   "calls": [],
+   "ckm": ""
+  },
+  {
+   "k": 5,
+   "after": "doubt",
+   "contacts": [
+    "S@317,-548"
+   ],
+   "calls": [
+    "JAMES|old friend"
+   ],
+   "ckm": ""
+  },
+  {
+   "k": 6,
+   "after": "james",
+   "contacts": [
+    "S@317,-548",
+    "J@773,-125"
+   ],
+   "calls": [],
+   "ckm": ""
+  },
+  {
+   "k": 7,
+   "after": "bar",
+   "contacts": [
+    "S@317,-548",
+    "J@773,-125",
+    "C@-372,44*"
+   ],
+   "calls": [],
+   "ckm": "loy"
+  },
+  {
+   "k": 8,
+   "after": "spookQuiet",
+   "contacts": [
+    "J@773,-125",
+    "C@-372,44*"
+   ],
+   "calls": [],
+   "ckm": "loy"
+  },
+  {
+   "k": 9,
+   "after": "loyalty",
+   "contacts": [
+    "J@773,-125"
+   ],
+   "calls": [
+    "CLIFTON|Rebels"
+   ],
+   "ckm": ""
+  },
+  {
+   "k": 10,
+   "after": "yard",
+   "contacts": [
+    "J@773,-125"
+   ],
+   "calls": [
+    "ERIN|Personal"
+   ],
+   "ckm": ""
+  },
+  {
+   "k": 11,
+   "after": "erinCalled",
+   "contacts": [
+    "J@773,-125",
+    "E@-75,-225-"
+   ],
+   "calls": [
+    "ERIN|Reminder"
+   ],
+   "ckm": ""
+  },
+  {
+   "k": 12,
+   "after": "erinMeet",
+   "contacts": [
+    "J@773,-125",
+    "C@811,756*"
+   ],
+   "calls": [],
+   "ckm": "solv"
+  },
+  {
+   "k": 13,
+   "after": "solv",
+   "contacts": [
+    "J@773,-125",
+    "C@-380,73*"
+   ],
+   "calls": [],
+   "ckm": "arms"
+  },
+  {
+   "k": 14,
+   "after": "arms",
+   "contacts": [
+    "J@773,-125"
+   ],
+   "calls": [
+    "ERIN|Urgent"
+   ],
+   "ckm": ""
+  },
+  {
+   "k": 15,
+   "after": "erinCalled2",
+   "contacts": [
+    "J@773,-125",
+    "E@-12,81*"
+   ],
+   "calls": [
+    "ERIN|Reminder"
+   ],
+   "ckm": ""
+  },
+  {
+   "k": 16,
+   "after": "erinMeet2",
+   "contacts": [
+    "J@773,-125"
+   ],
+   "calls": [],
+   "ckm": ""
+  },
+  {
+   "k": 17,
+   "after": "scenic",
+   "contacts": [
+    "J@773,-125",
+    "C@811,756*"
+   ],
+   "calls": [],
+   "ckm": "pay"
+  }
+ ],
+ "sys": {
+  "focus0": [
+   -146,
+   346
+  ],
+  "shelter0": 0,
+  "focusBar": [
+   -380,
+   74
+  ],
+  "shelterBar": 1,
+  "focusDin": [
+   1260,
+   -2080
+  ],
+  "shelterDin": 1,
+  "saveKeys": [
+   "ammo",
+   "armor",
+   "cars",
+   "cash",
+   "cur",
+   "has",
+   "pr",
+   "slot",
+   "stats",
+   "story",
+   "v",
+   "wi",
+   "wx"
+  ],
+  "wi": "0",
+  "pr": "0",
+  "applyOk": true
+ },
+ "dev": {
+  "meet": {
+   "flags": [
+    "car",
+    "intro"
+   ],
+   "off": [],
+   "mis": null
+  },
+  "drop": {
+   "flags": [
+    "car",
+    "intro",
+    "meet"
+   ],
+   "off": [
+    "drop"
+   ],
+   "mis": "meet"
+  },
+  "doubt": {
+   "flags": [
+    "car",
+    "drop",
+    "intro",
+    "meet"
+   ],
+   "off": [
+    "doubt"
+   ],
+   "mis": "meet"
+  },
+  "barmeet": {
+   "flags": [
+    "car",
+    "doubt",
+    "drop",
+    "intro",
+    "meet",
+    "rev"
+   ],
+   "off": [
+    "bar"
+   ],
+   "mis": "meet"
+  },
+  "loyalty": {
+   "flags": [
+    "bar",
+    "car",
+    "doubt",
+    "drop",
+    "intro",
+    "meet",
+    "rev"
+   ],
+   "off": [
+    "loyalty"
+   ],
+   "mis": "loyalty"
+  },
+  "yardwork": {
+   "flags": [
+    "bar",
+    "car",
+    "doubt",
+    "drop",
+    "intro",
+    "loyalty",
+    "meet",
+    "rev"
+   ],
+   "off": [
+    "yard"
+   ],
+   "mis": "yardwork"
+  },
+  "erindiner": {
+   "flags": [
+    "bar",
+    "car",
+    "doubt",
+    "drop",
+    "intro",
+    "loyalty",
+    "meet",
+    "rev",
+    "yard"
+   ],
+   "off": [
+    "erinMeet"
+   ],
+   "mis": null
+  },
+  "solvent": {
+   "flags": [
+    "bar",
+    "car",
+    "doubt",
+    "drop",
+    "erinMeet",
+    "intro",
+    "loyalty",
+    "meet",
+    "rev",
+    "yard"
+   ],
+   "off": [
+    "solv"
+   ],
+   "mis": null
+  },
+  "arms": {
+   "flags": [
+    "bar",
+    "car",
+    "doubt",
+    "drop",
+    "erinMeet",
+    "intro",
+    "loyalty",
+    "meet",
+    "rev",
+    "solv",
+    "yard"
+   ],
+   "off": [
+    "arms"
+   ],
+   "mis": null
+  },
+  "erinpark": {
+   "flags": [
+    "arms",
+    "bar",
+    "car",
+    "doubt",
+    "drop",
+    "erinMeet",
+    "intro",
+    "loyalty",
+    "meet",
+    "rev",
+    "solv",
+    "yard"
+   ],
+   "off": [
+    "erinCalled2",
+    "erinMeet2"
+   ],
+   "mis": null
+  },
+  "scenic": {
+   "flags": [
+    "arms",
+    "bar",
+    "car",
+    "doubt",
+    "drop",
+    "erinMeet",
+    "erinMeet2",
+    "intro",
+    "loyalty",
+    "meet",
+    "rev",
+    "solv",
+    "yard"
+   ],
+   "off": [
+    "scenic"
+   ],
+   "mis": null
+  },
+  "james": {
+   "flags": [
+    "car",
+    "doubt",
+    "drop",
+    "intro",
+    "meet",
+    "rev"
+   ],
+   "off": [
+    "bar",
+    "james"
+   ],
+   "mis": null
+  },
+  "tow1": {
+   "flags": [
+    "car",
+    "doubt",
+    "drop",
+    "intro",
+    "james",
+    "meet",
+    "rev"
+   ],
+   "off": [
+    "bar"
+   ],
+   "mis": "tow1"
+  }
+ },
+ "pass": {
+  "drop": {
+   "added": [
+    "drop",
+    "rev"
+   ],
+   "mis_after": null
+  },
+  "doubt": {
+   "added": [
+    "doubt"
+   ],
+   "mis_after": null
+  },
+  "barmeet": {
+   "added": [
+    "bar"
+   ],
+   "mis_after": null
+  },
+  "loyalty": {
+   "added": [
+    "loyalty"
+   ],
+   "mis_after": null
+  },
+  "yardwork": {
+   "added": [
+    "yard"
+   ],
+   "mis_after": null
+  },
+  "erindiner": {
+   "added": [
+    "erinMeet"
+   ],
+   "mis_after": null
+  },
+  "solvent": {
+   "added": [
+    "solv"
+   ],
+   "mis_after": null
+  },
+  "arms": {
+   "added": [
+    "arms"
+   ],
+   "mis_after": null
+  },
+  "erinpark": {
+   "added": [
+    "erinMeet2"
+   ],
+   "mis_after": null
+  },
+  "scenic": {
+   "added": [
+    "scenic"
+   ],
+   "mis_after": null
+  },
+  "tow1": {
+   "added": [
+    "tow1"
+   ],
+   "mis_after": null
+  }
+ },
+ "errors": []
+}
